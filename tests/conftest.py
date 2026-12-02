@@ -1,17 +1,12 @@
 import os
 import re
 import time
+from collections.abc import Iterable
 from http import HTTPStatus
 from inspect import getsource
 from pathlib import Path
 from typing import (
-    Iterable,
-    Type,
-    Optional,
-    Union,
     Any,
-    Tuple,
-    List,
     NamedTuple,
     TypeVar,
 )
@@ -19,7 +14,7 @@ from typing import (
 import pytest
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import Model, Field
+from django.db.models import Field, Model
 from django.forms import BaseForm
 from django.http import HttpResponse
 from django.test import override_settings
@@ -30,9 +25,18 @@ N_PER_FIXTURE = 3
 N_PER_PAGE = 10
 COMMENT_TEXT_DISPLAY_LEN_FOR_TESTS = 50
 
-KeyVal = NamedTuple("KeyVal", [("key", Optional[str]), ("val", Optional[str])])
-UrlRepr = NamedTuple("UrlRepr", [("url", str), ("repr", str)])
-TitledUrlRepr = TypeVar("TitledUrlRepr", bound=Tuple[UrlRepr, str])
+
+class KeyVal(NamedTuple):
+    key: str | None
+    val: str | None
+
+
+class UrlRepr(NamedTuple):
+    url: str
+    repr: str
+
+
+TitledUrlRepr = TypeVar("TitledUrlRepr", bound=tuple[UrlRepr, str])
 
 
 @pytest.fixture(autouse=True)
@@ -43,10 +47,10 @@ def enable_debug_false():
 
 class SafeImportFromContextManager:
     def __init__(
-            self,
-            import_path: str,
-            import_names: Iterable[str],
-            import_of: str = "",
+        self,
+        import_path: str,
+        import_names: Iterable[str],
+        import_of: str = "",
     ):
         self._import_path: str = import_path
         self._import_names: Iterable[str] = import_names
@@ -67,7 +71,7 @@ class SafeImportFromContextManager:
 
 
 with SafeImportFromContextManager(
-        "blog/models.py", ["Category", "Location", "Post"], import_of="моделей"
+    "blog/models.py", ["Category", "Location", "Post"], import_of="моделей"
 ):
     try:
         from blog.models import Category, Location, Post  # noqa:F401
@@ -83,8 +87,7 @@ with SafeImportFromContextManager(
         for need_app_name, need_app_conf_name in need_apps.items():
             if need_app_conf_name not in registered_apps:
                 raise AssertionError(
-                    "Убедитесь, что зарегистрировано приложение "
-                    f"{need_app_name}"
+                    f"Убедитесь, что зарегистрировано приложение {need_app_name}"
                 )
 
 pytest_plugins = [
@@ -134,7 +137,7 @@ def another_user_client(another_user):
 
 
 def get_post_list_context_key(
-        user_client, page_url, page_load_err_msg, key_missing_msg
+    user_client, page_url, page_load_err_msg, key_missing_msg
 ):
     try:
         post_response = user_client.get(page_url)
@@ -156,26 +159,30 @@ def get_post_list_context_key(
 class _TestModelAttrs:
     @property
     def model(self):
-        raise NotImplementedError(
-            "Override this property in inherited test class"
-        )
+        raise NotImplementedError("Override this property in inherited test class")
 
     def get_parameter_display_name(self, param: str) -> str:
         return param
 
     def test_model_attrs(
-            self, field: str, type: type, params: dict,
-            field_error: Optional[str], type_error: Optional[str],
-            param_error: Optional[str], value_error: Optional[str]):
+        self,
+        field: str,
+        type: type,
+        params: dict,
+        field_error: str | None,
+        type_error: str | None,
+        param_error: str | None,
+        value_error: str | None,
+    ):
         model_name = self.model.__name__
         field_error = field_error or (
-            f"В модели `{model_name}` укажите атрибут `{field}`.")
+            f"В модели `{model_name}` укажите атрибут `{field}`."
+        )
         assert hasattr(self.model, field), field_error
 
         model_field = getattr(self.model, field).field
         type_error = type_error or (
-            f"В модели `{model_name}` у атрибута `{field}` "
-            f"укажите тип `{type}`."
+            f"В модели `{model_name}` у атрибута `{field}` укажите тип `{type}`."
         )
         assert isinstance(model_field, type), type_error
 
@@ -196,7 +203,7 @@ class _TestModelAttrs:
 
 
 @pytest.fixture
-def PostModel() -> Type[Model]:
+def PostModel() -> type[Model]:
     try:
         from blog.models import Post
     except Exception as e:
@@ -227,9 +234,7 @@ def CommentModel() -> Model:
     comment_class_name = ""
     known_class_names = {"BaseModel", "Meta", "Category", "Location", "Post"}
     for class_def in class_defs:
-        class_names = re.findall(
-            r"class +(\w+)[\w\W]+ForeignKey[\w\W]+Post", class_def
-        )
+        class_names = re.findall(r"class +(\w+)[\w\W]+ForeignKey[\w\W]+Post", class_def)
         for name in class_names:
             if name not in known_class_names:
                 comment_class_name = name
@@ -243,13 +248,14 @@ def CommentModel() -> Model:
     return getattr(models, comment_class_name)
 
 
-class ItemNotCreatedException(Exception):
-    ...
+class ItemNotCreatedException(Exception): ...
 
 
 def get_get_response_safely(
-        user_client: Client, url: str, err_msg: Optional[str] = None,
-        expected_status=HTTPStatus.OK
+    user_client: Client,
+    url: str,
+    err_msg: str | None = None,
+    expected_status=HTTPStatus.OK,
 ) -> HttpResponse:
     response = user_client.get(url)
     if err_msg is not None:
@@ -258,7 +264,7 @@ def get_get_response_safely(
 
 
 def get_a_post_get_response_safely(
-        user_client: Client, post_id: Union[str, int]
+    user_client: Client, post_id: str | int
 ) -> HttpResponse:
     return get_get_response_safely(
         user_client,
@@ -283,7 +289,7 @@ def get_create_a_post_get_response_safely(user_client: Client) -> HttpResponse:
 
 
 def _testget_context_item_by_class(
-        context, cls: type, err_msg: str, inside_iter: bool = False
+    context, cls: type, err_msg: str, inside_iter: bool = False
 ) -> KeyVal:
     """If `err_msg` is not empty, empty return value will
     produce an AssertionError with the `err_msg` error message"""
@@ -298,7 +304,7 @@ def _testget_context_item_by_class(
             return isinstance(val, cls)
 
     matched_keyval: KeyVal = KeyVal(key=None, val=None)
-    matched_keyvals: List[KeyVal] = []
+    matched_keyvals: list[KeyVal] = []
     for key, val in dict(context).items():
         if is_a_match(val):
             matched_keyval = KeyVal(key, val)
@@ -340,7 +346,7 @@ def squash_code(code: str) -> str:
     return result
 
 
-def get_field_key(field_type: type, field: Field) -> Tuple[str, Optional[str]]:
+def get_field_key(field_type: type, field: Field) -> tuple[str, str | None]:
     if field.is_relation:
         return (field_type.__name__, field.related_model.__name__)
     else:
@@ -360,9 +366,9 @@ def cleanup(request):
     for root, dirs, files in os.walk(image_dir):
         for filename in files:
             if (
-                    filename.endswith(".jpg")
-                    or filename.endswith(".gif")
-                    or filename.endswith(".png")
+                filename.endswith(".jpg")
+                or filename.endswith(".gif")
+                or filename.endswith(".png")
             ):
                 file_path = os.path.join(root, filename)
                 if os.path.getmtime(file_path) >= start_time:

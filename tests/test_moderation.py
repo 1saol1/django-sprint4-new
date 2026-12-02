@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 import pytest
-
 from blog.forms import MODERATION_ERROR, CommentForm
 from blog.models import Comment
 from blog.moderation import is_toxic
@@ -43,9 +42,7 @@ def test_toxic_comment_is_not_created_and_error_is_displayed(
     post_with_published_location,
     user_client,
 ):
-    create_url = (
-        f"/posts/{post_with_published_location.pk}/comment/"
-    )
+    create_url = f"/posts/{post_with_published_location.pk}/comment/"
 
     with patch("blog.forms.is_toxic", return_value=True):
         response = user_client.post(
@@ -66,9 +63,7 @@ def test_neutral_comment_is_created(
     user,
     user_client,
 ):
-    create_url = (
-        f"/posts/{post_with_published_location.pk}/comment/"
-    )
+    create_url = f"/posts/{post_with_published_location.pk}/comment/"
 
     with patch("blog.forms.is_toxic", return_value=False):
         response = user_client.post(
@@ -96,10 +91,7 @@ def test_toxic_edit_does_not_change_comment(
         author=user,
         text=original_text,
     )
-    edit_url = (
-        f"/posts/{post_with_published_location.pk}/"
-        f"edit_comment/{comment.pk}/"
-    )
+    edit_url = f"/posts/{post_with_published_location.pk}/edit_comment/{comment.pk}/"
 
     with patch("blog.forms.is_toxic", return_value=True):
         response = user_client.post(

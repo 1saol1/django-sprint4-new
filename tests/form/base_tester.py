@@ -1,19 +1,17 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Type, Optional, Union
-
-from django.db.models import Model
-from django.test import Client
 
 from conftest import TitledUrlRepr
+from django.db.models import Model
+from django.test import Client
 from fixtures.types import ModelAdapterT
 
 
 class BaseTester(ABC):
     @abstractmethod
     def redirect_error_message(
-        self, by_user: str, redirect_to_page: Union[TitledUrlRepr, str]
+        self, by_user: str, redirect_to_page: TitledUrlRepr | str
     ):
         raise NotImplementedError
 
@@ -23,10 +21,10 @@ class BaseTester(ABC):
 
     def __init__(
         self,
-        model_cls: Type[Model],
+        model_cls: type[Model],
         user_client: Client,
-        another_user_client: Optional[Client] = None,
-        unlogged_client: Optional[Client] = None,
+        another_user_client: Client | None = None,
+        unlogged_client: Client | None = None,
         item_adapter: ModelAdapterT = None,
     ):
         self.user_client = user_client

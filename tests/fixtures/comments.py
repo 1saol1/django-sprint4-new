@@ -1,10 +1,7 @@
-from typing import Type
-
 import pytest
 from django.db.models import Model
-from mixer.backend.django import Mixer
-
 from fixtures.types import CommentModelAdapterT
+from mixer.backend.django import Mixer
 
 
 @pytest.fixture
@@ -23,7 +20,7 @@ def comment(
 def comment_to_a_post(
     mixer: Mixer,
     post_with_published_location: Model,
-    CommentModel: Type[Model],
+    CommentModel: type[Model],
     CommentModelAdapter: CommentModelAdapterT,
 ):
     comment_model_name = CommentModel.__name__

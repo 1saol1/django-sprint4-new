@@ -1,35 +1,25 @@
 from __future__ import annotations
 
 import re
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterable, Sequence
 from functools import partial
 from http import HTTPStatus
 from typing import (
-    Set,
-    Tuple,
-    Type,
-    Sequence,
-    Callable,
-    Optional,
-    Dict,
-    Iterable,
     Any,
-    List,
-    Union,
 )
 
 import bs4
 import django.test
+from conftest import (
+    ItemNotCreatedException,
+    TitledUrlRepr,
+    restore_cleaned_data,
+)
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models import Model, QuerySet
 from django.forms import BaseForm
 from django.http import HttpResponse
-
-from conftest import (
-    ItemNotCreatedException,
-    restore_cleaned_data,
-    TitledUrlRepr,
-)
 from fixtures.types import ModelAdapterT
 from form.base_tester import BaseTester
 
@@ -98,10 +88,9 @@ class BaseFormTester(BaseTester):
         # Фильтруем, все кроме logout-формы
         candidates = []
         for f in forms:
-            if (
-                ("logout" not in ((f.get("action") or "").lower()))
-                and ("выйти" not in f.get_text(" ",strip=True).lower())
-                ):
+            if ("logout" not in ((f.get("action") or "").lower())) and (
+                "выйти" not in f.get_text(" ", strip=True).lower()
+            ):
                 candidates.append(f)
 
         if not candidates:
@@ -115,8 +104,8 @@ class BaseFormTester(BaseTester):
         form_tag = candidates[0]
         self._form_tag = form_tag
 
-        self._action = self._form_tag.get("action", "") or (
-            response.request["PATH_INFO"]
+        self._action = (
+            self._form_tag.get("action", "") or (response.request["PATH_INFO"])
         )
         self._ModelAdapter = ModelAdapter
 
@@ -124,8 +113,7 @@ class BaseFormTester(BaseTester):
 
     @property
     @abstractmethod
-    def has_textarea(self):
-        ...
+    def has_textarea(self): ...
 
     @property
     def unauthorized_edit_redirect_cbk(self):
@@ -137,7 +125,7 @@ class BaseFormTester(BaseTester):
 
     @abstractmethod
     def redirect_error_message(
-        self, by_user: str, redirect_to_page: Union[TitledUrlRepr, str]
+        self, by_user: str, redirect_to_page: TitledUrlRepr | str
     ) -> str:
         raise NotImplementedError
 
@@ -170,9 +158,12 @@ class BaseFormTester(BaseTester):
             redirect_to_page_repr = redirect_to_page
         elif isinstance(redirect_to_page, tuple):  # expected TitledUrlRepr
             (
-                redirect_pattern,
-                redirect_repr,
-            ), redirect_title = redirect_to_page
+                (
+                    redirect_pattern,
+                    redirect_repr,
+                ),
+                redirect_title,
+            ) = redirect_to_page
             redirect_to_page_repr = f"{redirect_title} ({redirect_repr})"
         else:
             raise AssertionError(
@@ -210,23 +201,19 @@ class BaseFormTester(BaseTester):
         qs: QuerySet,
         submitter: SubmitTester,
         assert_created: bool = True,
-    ) -> Tuple[HttpResponse, Model]:
-        if not form.is_valid():
-            raise FormValidationException(form.errors)
-        elif form.errors:
+    ) -> tuple[HttpResponse, Model]:
+        if not form.is_valid() or form.errors:
             raise FormValidationException(form.errors)
 
         items_before = set(qs.all())
 
         restored_data = restore_cleaned_data(form.cleaned_data)
         try:
-            response = submitter.test_submit(
-                url=self._action, data=restored_data
-            )
+            response = submitter.test_submit(url=self._action, data=restored_data)
         except Exception as e:
             raise FormValidationException(e) from e
 
-        items_after: Set[Model] = set(qs.all())
+        items_after: set[Model] = set(qs.all())
         created_items = items_after - items_before
         n_created = len(created_items)
         created = next(iter(created_items)) if created_items else None
@@ -240,16 +227,16 @@ class BaseFormTester(BaseTester):
         return response, created
 
     @staticmethod
-    def init_create_item_form(Form: Type[BaseForm], **form_data) -> BaseForm:
+    def init_create_item_form(Form: type[BaseForm], **form_data) -> BaseForm:
         return Form(data=form_data)
 
     def init_create_item_forms(
         self,
-        Form: Type[BaseForm],
-        Model: Type[Model],
+        Form: type[BaseForm],
+        Model: type[Model],
         ModelAdapter: ModelAdapterT,
-        forms_unadapted_data: Iterable[Dict[str, Any]],
-    ) -> List[BaseForm]:
+        forms_unadapted_data: Iterable[dict[str, Any]],
+    ) -> list[BaseForm]:
         creation_forms = []
 
         model_adapter = ModelAdapter(Model)
@@ -257,15 +244,11 @@ class BaseFormTester(BaseTester):
             adapted_form_data = {}
             for k, v in unadapted_form_data.items():
                 adapted_form_data[getattr(model_adapter, k).field.name] = v
-            creation_forms.append(
-                self.init_create_item_form(Form, **adapted_form_data)
-            )
+            creation_forms.append(self.init_create_item_form(Form, **adapted_form_data))
 
         return creation_forms
 
-    def test_unlogged_cannot_create(
-        self, form: BaseForm, qs: QuerySet
-    ) -> None:
+    def test_unlogged_cannot_create(self, form: BaseForm, qs: QuerySet) -> None:
         self.test_create_item(
             form,
             qs,
@@ -279,7 +262,7 @@ class BaseFormTester(BaseTester):
         qs: QuerySet,
         submitter: SubmitTester,
         assert_created: bool = True,
-    ) -> Tuple[HttpResponse, Model]:
+    ) -> tuple[HttpResponse, Model]:
         try:
             response, created = self.try_create_item(
                 form, qs, submitter, assert_created
@@ -290,14 +273,11 @@ class BaseFormTester(BaseTester):
                 for k in form.data.keys()
             ]
             student_form_fields_str = ", ".join(student_form_fields)
-            raise AssertionError(
-                self.validation_error_message(student_form_fields_str)
-            )
+            raise AssertionError(self.validation_error_message(student_form_fields_str))
         if assert_created:
-            assert (
-                self._ModelAdapter(created).author
-                == response.wsgi_request.user
-            ), self.author_assignment_error_message
+            assert self._ModelAdapter(created).author == response.wsgi_request.user, (
+                self.author_assignment_error_message
+            )
             content = response.content.decode(encoding="utf8")
             if self._ModelAdapter(created).text in content:
                 if not assert_created:
@@ -307,7 +287,7 @@ class BaseFormTester(BaseTester):
 
     def test_create_several(
         self, forms: Iterable[BaseForm], qs: QuerySet
-    ) -> Tuple[HttpResponse, List[Model]]:
+    ) -> tuple[HttpResponse, list[Model]]:
         created_items = []
         for form in forms:
             try:
@@ -317,9 +297,7 @@ class BaseFormTester(BaseTester):
                     AuthorisedSubmitTester(
                         self,
                         test_response_cbk=(
-                            AuthorisedSubmitTester.get_test_response_ok_cbk(
-                                tester=self
-                            )
+                            AuthorisedSubmitTester.get_test_response_ok_cbk(tester=self)
                         ),
                     ),
                     assert_created=True,
@@ -328,10 +306,9 @@ class BaseFormTester(BaseTester):
                 raise AssertionError(self.item_not_created_assertion_msg)
 
             created_items.append(created)
-            assert (
-                self._ModelAdapter(created).author
-                == response.wsgi_request.user
-            ), self.wrong_author_assertion_msg
+            assert self._ModelAdapter(created).author == response.wsgi_request.user, (
+                self.wrong_author_assertion_msg
+            )
 
         # noinspection PyUnboundLocalVariable
         return response, created_items
@@ -339,9 +316,9 @@ class BaseFormTester(BaseTester):
     @staticmethod
     def init_create_form_from_item(
         item: Model,
-        Form: Type[BaseForm],
+        Form: type[BaseForm],
         ModelAdapter: ModelAdapterT,
-        file_data: Optional[Dict[str, SimpleUploadedFile]],
+        file_data: dict[str, SimpleUploadedFile] | None,
         **update_form_data,
     ) -> BaseForm:
         form = Form(instance=item)
@@ -354,8 +331,7 @@ class BaseFormTester(BaseTester):
 
         # replace related objects with their ids for future validation
         form_data = {
-            k: v.id if isinstance(v, Model) else v
-            for k, v in form_data.items()
+            k: v.id if isinstance(v, Model) else v for k, v in form_data.items()
         }
 
         if file_data:
@@ -369,9 +345,7 @@ class BaseFormTester(BaseTester):
     def creation_assertion_msg(self, prop):
         pass
 
-    def test_creation_response(
-        self, content: str, created_items: Iterable[Model]
-    ):
+    def test_creation_response(self, content: str, created_items: Iterable[Model]):
         for item in created_items:
             item_adapter = self._ModelAdapter(item)
             prop = item_adapter.item_cls_adapter.displayed_field_name_or_value
@@ -385,7 +359,7 @@ class BaseFormTester(BaseTester):
     def test_edit_item(
         self, updated_form: BaseForm, qs: QuerySet, item_adapter: ModelAdapterT
     ) -> HttpResponse:
-        instances_before: Set[Model] = set(qs.all())
+        instances_before: set[Model] = set(qs.all())
 
         can_edit, _ = self.user_can_edit(
             self.another_user_client,
@@ -417,9 +391,7 @@ class BaseFormTester(BaseTester):
             submitter=AuthorisedSubmitTester(
                 tester=self,
                 test_response_cbk=(
-                    AuthorisedSubmitTester.get_test_response_ok_cbk(
-                        tester=self
-                    )
+                    AuthorisedSubmitTester.get_test_response_ok_cbk(tester=self)
                 ),
             ),
             item_adapter=item_adapter,
@@ -429,7 +401,7 @@ class BaseFormTester(BaseTester):
         if not can_edit:
             raise AuthenticatedEditException()
 
-        instances_after: Set[Model] = set(qs.all())
+        instances_after: set[Model] = set(qs.all())
 
         created_instances_n = instances_after - instances_before
 
@@ -440,25 +412,23 @@ class BaseFormTester(BaseTester):
 
     def user_can_edit(
         self, client, submitter: SubmitTester, item_adapter, updated_form
-    ) -> Tuple[Optional[bool], Optional[HttpResponse]]:
+    ) -> tuple[bool | None, HttpResponse | None]:
         if not client:
             return None, None
         disp_old_value = item_adapter.displayed_field_name_or_value
-        response = submitter.test_submit(
-            url=self._action, data=updated_form.data
-        )
+        response = submitter.test_submit(url=self._action, data=updated_form.data)
         item_adapter.refresh_from_db()
         disp_new_value = item_adapter.displayed_field_name_or_value
         return disp_new_value != disp_old_value, response
 
 
 class SubmitTester(ABC):
-    __slots__ = ["expected_codes", "client", "_test_response_cbk", "_tester"]
+    __slots__ = ["_test_response_cbk", "_tester", "client", "expected_codes"]
 
     def __init__(
         self,
         tester: BaseTester,
-        test_response_cbk: Optional[Callable[[HttpResponse], None]],
+        test_response_cbk: Callable[[HttpResponse], None] | None,
     ):
         self._tester = tester
         self._test_response_cbk = test_response_cbk
@@ -476,23 +446,24 @@ class SubmitTester(ABC):
         err_msg: str,
         assert_status_in: Sequence[int] = tuple(),
         assert_status_not_in: Sequence[int] = tuple(),
-        assert_redirect: Optional[Union[TitledUrlRepr, bool]] = None,
+        assert_redirect: TitledUrlRepr | bool | None = None,
     ):
         if assert_status_in and response.status_code not in assert_status_in:
             raise AssertionError(err_msg)
-        if assert_status_not_in and (
-            response.status_code in assert_status_not_in
-        ):
+        if assert_status_not_in and (response.status_code in assert_status_not_in):
             raise AssertionError(err_msg)
         if assert_redirect is not None and assert_redirect:
-            assert hasattr(response, "redirect_chain") and getattr(
-                response, "redirect_chain"
-            ), err_msg
+            assert hasattr(response, "redirect_chain") and response.redirect_chain, (
+                err_msg
+            )
             if isinstance(assert_redirect, tuple):  # expected TitledUrlRepr
                 (
-                    redirect_pattern,
-                    redirect_repr,
-                ), redirect_title = assert_redirect
+                    (
+                        redirect_pattern,
+                        redirect_repr,
+                    ),
+                    redirect_title,
+                ) = assert_redirect
                 redirect_match = False
                 for redirect_url, _ in response.redirect_chain:
                     if re.match(redirect_pattern, redirect_url):
@@ -503,8 +474,8 @@ class SubmitTester(ABC):
     @staticmethod
     def get_test_response_redirect_cbk(
         tester: BaseTester,
-        redirect_to_page: Union[TitledUrlRepr, str],
-        by_user: Optional[str] = None,
+        redirect_to_page: TitledUrlRepr | str,
+        by_user: str | None = None,
     ):
         by_user = by_user or "пользователь"
         return partial(
@@ -515,9 +486,7 @@ class SubmitTester(ABC):
         )
 
     @staticmethod
-    def get_test_response_ok_cbk(
-        tester: BaseTester, by_user: Optional[str] = None
-    ):
+    def get_test_response_ok_cbk(tester: BaseTester, by_user: str | None = None):
         by_user = by_user or "авторизованным пользователем"
         return partial(
             SubmitTester.test_response_cbk,
@@ -538,7 +507,7 @@ class AuthorisedSubmitTester(SubmitTester):
     def __init__(
         self,
         tester: BaseTester,
-        test_response_cbk: Optional[Callable[[HttpResponse], None]],
+        test_response_cbk: Callable[[HttpResponse], None] | None,
     ):
         super().__init__(tester, test_response_cbk=test_response_cbk)
         self.client = tester.user_client
@@ -546,8 +515,8 @@ class AuthorisedSubmitTester(SubmitTester):
     @staticmethod
     def get_test_response_redirect_cbk(
         tester: BaseTester,
-        by_user: Optional[str] = None,
-        redirect_to_page: Optional[str] = None,
+        by_user: str | None = None,
+        redirect_to_page: str | None = None,
     ):
         return SubmitTester.get_test_response_redirect_cbk(
             tester=tester,
@@ -556,9 +525,7 @@ class AuthorisedSubmitTester(SubmitTester):
         )
 
     @staticmethod
-    def get_test_response_ok_cbk(
-        tester: BaseTester, by_user: Optional[str] = None
-    ):
+    def get_test_response_ok_cbk(tester: BaseTester, by_user: str | None = None):
         return SubmitTester.get_test_response_ok_cbk(
             tester=tester, by_user=by_user or "авторизованным пользователем"
         )
@@ -568,7 +535,7 @@ class UnauthorizedSubmitTester(SubmitTester):
     def __init__(
         self,
         tester: BaseTester,
-        test_response_cbk: Optional[Callable[[HttpResponse], None]],
+        test_response_cbk: Callable[[HttpResponse], None] | None,
     ):
         super().__init__(tester, test_response_cbk=test_response_cbk)
         self.client = tester.another_user_client
@@ -576,8 +543,8 @@ class UnauthorizedSubmitTester(SubmitTester):
     @staticmethod
     def get_test_response_redirect_cbk(
         tester: BaseTester,
-        redirect_to_page: Union[TitledUrlRepr, str],
-        by_user: Optional[str] = None,
+        redirect_to_page: TitledUrlRepr | str,
+        by_user: str | None = None,
     ):
         return SubmitTester.get_test_response_redirect_cbk(
             tester=tester,
@@ -590,7 +557,7 @@ class AnonymousSubmitTester(SubmitTester):
     def __init__(
         self,
         tester: BaseTester,
-        test_response_cbk: Optional[Callable[[HttpResponse], None]],
+        test_response_cbk: Callable[[HttpResponse], None] | None,
     ):
         super().__init__(tester, test_response_cbk=test_response_cbk)
         self.client = tester.unlogged_client
@@ -598,8 +565,8 @@ class AnonymousSubmitTester(SubmitTester):
     @staticmethod
     def get_test_response_redirect_cbk(
         tester: BaseTester,
-        redirect_to_page: Optional[str] = None,
-        by_user: Optional[str] = None,
+        redirect_to_page: str | None = None,
+        by_user: str | None = None,
     ):
         return SubmitTester.get_test_response_redirect_cbk(
             tester=tester,

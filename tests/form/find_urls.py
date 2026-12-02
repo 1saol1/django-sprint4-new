@@ -1,8 +1,7 @@
-from typing import List, Sequence, Dict, Optional
+from collections.abc import Sequence
 
 from bs4 import BeautifulSoup
-from bs4.element import Tag, SoupStrainer
-
+from bs4.element import SoupStrainer, Tag
 from conftest import KeyVal
 
 
@@ -11,14 +10,12 @@ def find_links_between_lines(
     urls_start_with: str,
     start_lineix: int,
     end_lineix: int,
-    link_text_in: Optional[str] = None,
-) -> List[Tag]:
+    link_text_in: str | None = None,
+) -> list[Tag]:
     if not link_text_in:
         link_text_in = "\n".join(
             page_content.split("\n")[
-                (start_lineix if start_lineix >= 0 else 0): (
-                    end_lineix if end_lineix >= 0 else None
-                )
+                (max(start_lineix, 0)) : (end_lineix if end_lineix >= 0 else None)
             ]
         )
     result_links = []
@@ -42,7 +39,7 @@ def find_links_between_lines(
 
 def get_url_display_names(
     urls_start_with: KeyVal, item_id: int, link_tags: Sequence[Tag]
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """Map urls to their generic form (e.g.
     /post/<post_id>/comment_edit/<comment_id>/)"""
     result = {}

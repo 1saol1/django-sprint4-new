@@ -1,22 +1,17 @@
-from typing import Tuple, Union
-
 import bs4
-from django.db.models import QuerySet, Model
+from conftest import TitledUrlRepr
+from django.db.models import Model, QuerySet
 from django.forms import BaseForm
 from django.http import HttpResponse
-
-from conftest import TitledUrlRepr
 from fixtures.types import ModelAdapterT
 from form.base_form_tester import (
-    FormTagMissingException,
     FormMethodException,
-    TextareaMismatchException,
-    TextareaTagMissingException,
-)
-from form.base_form_tester import (
-    SubmitTester,
+    FormTagMissingException,
     FormValidationException,
     ItemCreatedException,
+    SubmitTester,
+    TextareaMismatchException,
+    TextareaTagMissingException,
 )
 from form.post.form_tester import PostFormTester
 
@@ -30,9 +25,7 @@ class CreatePostFormTester(PostFormTester):
         **kwargs,
     ):
         try:
-            super().__init__(
-                response, *args, ModelAdapter=ModelAdapter, **kwargs
-            )
+            super().__init__(response, *args, ModelAdapter=ModelAdapter, **kwargs)
         except FormTagMissingException as e:
             raise AssertionError(
                 "Убедитесь, что на страницу создания поста передаётся форма."
@@ -44,8 +37,7 @@ class CreatePostFormTester(PostFormTester):
             return super().textarea_tag
         except TextareaTagMissingException as e:
             raise AssertionError(
-                "Убедитесь, что в форме создания поста есть элемент"
-                " `textarea`."
+                "Убедитесь, что в форме создания поста есть элемент `textarea`."
             ) from e
 
     def _validate(self):
@@ -57,8 +49,7 @@ class CreatePostFormTester(PostFormTester):
             ) from e
         except FormMethodException as e:
             raise AssertionError(
-                "Убедитесь, что форма для создания поста отправляется методом"
-                " `POST`."
+                "Убедитесь, что форма для создания поста отправляется методом `POST`."
             ) from e
         except TextareaMismatchException as e:
             raise AssertionError(
@@ -72,18 +63,15 @@ class CreatePostFormTester(PostFormTester):
         qs: QuerySet,
         submitter: SubmitTester,
         assert_created: bool = True,
-    ) -> Tuple[HttpResponse, Model]:
+    ) -> tuple[HttpResponse, Model]:
         try:
             return super().try_create_item(form, qs, submitter, assert_created)
         except FormValidationException as e:
             raise AssertionError(
-                "При создании поста возникает ошибка:\n"
-                f"{type(e).__name__}: {e}"
+                f"При создании поста возникает ошибка:\n{type(e).__name__}: {e}"
             ) from e
 
-    def test_unlogged_cannot_create(
-        self, form: BaseForm, qs: QuerySet
-    ) -> None:
+    def test_unlogged_cannot_create(self, form: BaseForm, qs: QuerySet) -> None:
         try:
             super().test_unlogged_cannot_create(form, qs)
         except ItemCreatedException as e:
@@ -94,11 +82,9 @@ class CreatePostFormTester(PostFormTester):
             ) from e
 
     def redirect_error_message(
-        self, by_user: str, redirect_to_page: Union[TitledUrlRepr, str]
+        self, by_user: str, redirect_to_page: TitledUrlRepr | str
     ) -> str:
-        redirect_to_page_repr = self.get_redirect_to_page_repr(
-            redirect_to_page
-        )
+        redirect_to_page_repr = self.get_redirect_to_page_repr(redirect_to_page)
         return (
             f"Убедитесь, что при отправке формы создания поста {by_user} он"
             f" перенаправляется на {redirect_to_page_repr}."

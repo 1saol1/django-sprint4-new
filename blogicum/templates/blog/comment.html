@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% load django_bootstrap5 %}
+
 {% block title %}
   {% if '/edit_comment/' in request.path %}
     Редактирование комментария
-  {% else %}
+  {% elif '/delete_comment/' in request.path %}
     Удаление комментария
+  {% else %}
+    Добавление комментария
   {% endif %}
 {% endblock %}
+
 {% block content %}
   {% if user.is_authenticated %}
     <div class="col d-flex justify-content-center">
@@ -14,17 +18,19 @@
         <div class="card-header">
           {% if '/edit_comment/' in request.path %}
             Редактирование комментария
-          {% else %}
+          {% elif '/delete_comment/' in request.path %}
             Удаление комментария
+          {% else %}
+            Добавление комментария
           {% endif %}
         </div>
         <div class="card-body">
           <form method="post"
             {% if '/edit_comment/' in request.path %}
-              action="{% url 'blog:edit_comment' comment.post_id comment.id %}"
+              action="{% url 'blog:edit_comment' post.id comment.id %}"
             {% endif %}>
             {% csrf_token %}
-            {% if not '/delete_comment/' in request.path %}
+            {% if '/delete_comment/' not in request.path %}
               {% bootstrap_form form %}
             {% else %}
               <p>{{ comment.text }}</p>

@@ -1,16 +1,14 @@
 from abc import abstractmethod
-from typing import Set, Tuple, Optional, Union
-
-from django.db.models import QuerySet, Model
-from django.forms import Form
-from django.http import HttpResponse
 
 from conftest import TitledUrlRepr
+from django.db.models import Model, QuerySet
+from django.forms import Form
+from django.http import HttpResponse
 from form.base_form_tester import (
-    UnauthorizedSubmitTester,
     AnonymousSubmitTester,
     AuthorisedSubmitTester,
     SubmitTester,
+    UnauthorizedSubmitTester,
 )
 from form.base_tester import BaseTester
 
@@ -42,7 +40,7 @@ class DeleteTester(BaseTester):
 
     @abstractmethod
     def redirect_error_message(
-        self, by_user: str, redirect_to_page: Union[TitledUrlRepr, str]
+        self, by_user: str, redirect_to_page: TitledUrlRepr | str
     ):
         raise NotImplementedError
 
@@ -51,9 +49,12 @@ class DeleteTester(BaseTester):
             redirect_to_page_repr = redirect_to_page
         elif isinstance(redirect_to_page, tuple):  # expected TitledUrlRepr
             (
-                redirect_pattern,
-                redirect_repr,
-            ), redirect_title = redirect_to_page
+                (
+                    redirect_pattern,
+                    redirect_repr,
+                ),
+                redirect_title,
+            ) = redirect_to_page
             redirect_to_page_repr = f"{redirect_title} ({redirect_repr})"
         else:
             raise AssertionError(
@@ -65,7 +66,7 @@ class DeleteTester(BaseTester):
     def test_delete_item(
         self, qs: QuerySet, delete_url_addr: str, only_base_form: bool = False
     ) -> HttpResponse:
-        instances_before: Set[Model] = set(qs.all())
+        instances_before: set[Model] = set(qs.all())
 
         can_delete, response = self.user_can_delete(
             UnauthorizedSubmitTester(tester=self, test_response_cbk=None),
@@ -87,9 +88,7 @@ class DeleteTester(BaseTester):
             AuthorisedSubmitTester(
                 tester=self,
                 test_response_cbk=(
-                    AuthorisedSubmitTester.get_test_response_ok_cbk(
-                        tester=self
-                    )
+                    AuthorisedSubmitTester.get_test_response_ok_cbk(tester=self)
                 ),
             ),
             delete_url_addr,
@@ -99,7 +98,7 @@ class DeleteTester(BaseTester):
         )
         assert can_delete, self.successful_delete_error
 
-        instances_after: Set[Model] = set(qs.all())
+        instances_after: set[Model] = set(qs.all())
 
         deleted_instances_n = instances_before - instances_after
         assert len(deleted_instances_n) == 1, self.only_one_delete_error
@@ -113,7 +112,7 @@ class DeleteTester(BaseTester):
         item_to_delete_adapter,
         qs: QuerySet,
         only_base_form: bool = False,
-    ) -> Tuple[Optional[bool], Optional[HttpResponse]]:
+    ) -> tuple[bool | None, HttpResponse | None]:
         if only_base_form:
             try:
                 get_response = submitter.client.get(delete_url)
@@ -123,8 +122,8 @@ class DeleteTester(BaseTester):
                     "удаления комментария возникло исключение: "
                     f"{error}"
                 )
-            if 'form' in get_response.context:
-                assert isinstance(get_response.context['form'], Form), (
+            if "form" in get_response.context:
+                assert isinstance(get_response.context["form"], Form), (
                     "Убедитесь, что на страницу удаления комментария не "
                     "передается форма, которая используются для создания "
                     "комментария. При использовании класса `DeleteVeiw` из "

@@ -1,10 +1,8 @@
 from inspect import isclass
-from typing import Type
-
-from django.db import models
-from django.db.models import Model
 
 from adapters.student_adapter import StudentModelAdapter
+from django.db import models
+from django.db.models import Model
 
 
 class PostModelAdapter(StudentModelAdapter):
@@ -48,7 +46,7 @@ class PostModelAdapter(StudentModelAdapter):
         return _AdapterFields
 
     @property
-    def ItemModel(self) -> Type[Model]:
+    def ItemModel(self) -> type[Model]:
         from blog.models import Post
 
         return Post

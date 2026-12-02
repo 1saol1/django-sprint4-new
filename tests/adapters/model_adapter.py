@@ -1,6 +1,6 @@
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
 from inspect import isclass
-from typing import Union, Type, Any
+from typing import Any
 
 from django.db.models import Model
 
@@ -14,7 +14,7 @@ class ModelAdapter(ABC):
     routing and checks (this is done in the descendants of the class).
     """
 
-    def __init__(self, item_or_class: Union[Model, Type[Model]]):
+    def __init__(self, item_or_class: Model | type[Model]):
         self._item_or_cls = item_or_class
 
     def __getattr__(self, name: str) -> Any:

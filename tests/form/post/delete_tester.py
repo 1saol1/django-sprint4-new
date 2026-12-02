@@ -1,5 +1,3 @@
-from typing import Union
-
 from conftest import TitledUrlRepr
 from form.delete_tester import DeleteTester
 
@@ -35,7 +33,7 @@ class DeletePostTester(DeleteTester):
         )
 
     def redirect_error_message(
-        self, by_user: str, redirect_to_page: Union[TitledUrlRepr, str]
+        self, by_user: str, redirect_to_page: TitledUrlRepr | str
     ):
         return (
             "Убедитесь, что при отправке запроса на удаление поста"

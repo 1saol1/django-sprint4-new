@@ -1,12 +1,10 @@
 import re
-from typing import Tuple
-
-from django.http import HttpResponse
 
 from adapters.post import PostModelAdapter
+from conftest import KeyVal
+from django.http import HttpResponse
 from fixtures.types import CommentModelAdapterT
 from form.find_urls import find_links_between_lines, get_url_display_names
-from conftest import KeyVal
 
 
 def find_edit_and_delete_urls(
@@ -14,7 +12,7 @@ def find_edit_and_delete_urls(
     comment_adapter: CommentModelAdapterT,
     post_page_response: HttpResponse,
     urls_start_with: KeyVal,
-) -> Tuple[KeyVal, KeyVal]:
+) -> tuple[KeyVal, KeyVal]:
     """Looks up two links in the post_page_response's content.
     The links must be found between the post's text and the first
     comment to the post.
@@ -35,9 +33,7 @@ def find_edit_and_delete_urls(
     # Get info about html between two consecutive posts
     displayed_post_text = post_adapter.displayed_field_name_or_value
     displayed_comment_text = comment_adapter.displayed_field_name_or_value
-    pattern = re.compile(
-        rf"{displayed_post_text}([\w\W]*?){displayed_comment_text}"
-    )
+    pattern = re.compile(rf"{displayed_post_text}([\w\W]*?){displayed_comment_text}")
     between_posts_match = pattern.search(post_page_content)
     assert between_posts_match, links_not_found_err_msg
     text_between_posts = between_posts_match.group(1)
@@ -63,9 +59,9 @@ def find_edit_and_delete_urls(
 
     edit_link, del_link = post_links[0], post_links[1]
     if "edit" in edit_link.get("href"):
-        assert "edit" not in del_link.get(
-            "href"
-        ), "Убедитесь, что в адресе страницы удаления поста нет слова `edit`."
+        assert "edit" not in del_link.get("href"), (
+            "Убедитесь, что в адресе страницы удаления поста нет слова `edit`."
+        )
     elif "edit" in del_link.get("href"):
         edit_link, del_link = del_link, edit_link
     else:

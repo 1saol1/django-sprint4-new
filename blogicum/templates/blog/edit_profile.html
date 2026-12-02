@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+
+{% block title %}Редактирование профиля{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <h1 class="mb-4">Редактирование профиля</h1>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        {% bootstrap_button button_type="submit" content="Сохранить" button_class="btn-primary" %}
+        <a class="btn btn-outline-secondary ms-2"
+           href="{% url 'blog:profile' username=user.username %}">Отмена</a>
+      </form>
+    </div>
+  </div>
+{% endblock %}
