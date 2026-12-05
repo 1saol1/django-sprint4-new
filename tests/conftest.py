@@ -5,11 +5,7 @@ from collections.abc import Iterable
 from http import HTTPStatus
 from inspect import getsource
 from pathlib import Path
-from typing import (
-    Any,
-    NamedTuple,
-    TypeVar,
-)
+from typing import Any, NamedTuple, TypeVar
 
 import pytest
 from django.apps import apps

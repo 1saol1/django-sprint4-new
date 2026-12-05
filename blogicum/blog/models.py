@@ -1,5 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db import models
+from django.urls import reverse
+from django.utils.html import mark_safe
 
 from blog.constants import LENGTH_OF_FIELD, MAX_STR_LENGTH
 
@@ -64,7 +66,6 @@ class Post(PublishCreatedModel):
         User,
         on_delete=models.CASCADE,
         verbose_name="Автор публикации",
-        related_name="posts",
     )
     location = models.ForeignKey(
         Location,
@@ -72,14 +73,12 @@ class Post(PublishCreatedModel):
         null=True,
         blank=True,
         verbose_name="Местоположение",
-        related_name="posts",
     )
     category = models.ForeignKey(
         Category,
         on_delete=models.SET_NULL,
         null=True,
         verbose_name="Категория",
-        related_name="posts",
     )
 
     image = models.ImageField(
@@ -92,9 +91,21 @@ class Post(PublishCreatedModel):
         verbose_name = "публикация"
         verbose_name_plural = "Публикации"
         ordering = ["-pub_date"]
+        default_related_name = 'posts'
 
     def __str__(self):
         return self.title[:MAX_STR_LENGTH]
+
+    def get_absolute_url(self):
+        return reverse('post_detail', kwargs={'post_id': self.id})
+
+    def image_tag(self):
+        if self.image:
+            return mark_safe(
+                '<img src="%s" width="50" height="50" />' % (self.image.url))
+        return 'Нет фото'
+    
+    image_tag.short_description = 'Image'
 
 
 class Comment(models.Model):
@@ -104,8 +115,8 @@ class Comment(models.Model):
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name="комментария",
-        related_name="comments",
+        verbose_name="Автор комментария",
+        related_name="user_comments",
     )
 
     post = models.ForeignKey(
@@ -116,4 +127,12 @@ class Comment(models.Model):
     )
 
     class Meta:
+        verbose_name = 'Комментарий'
         ordering = ["created_at"]
+        verbose_name_plural = "Комментарии"
+
+    def __str__(self):
+        return (
+            f'Комментарий: {self.id}.'
+            f'Автор: {self.author}. Пост: {self.post}'
+        )

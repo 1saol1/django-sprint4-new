@@ -1,11 +1,9 @@
 import functools
 
 import torch
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
 from core.constants import TOXICITY_THRESHOLD
-from transformers import (
-    AutoModelForSequenceClassification,
-    AutoTokenizer,
-)
 
 MODEL_NAME = "cointegrated/rubert-tiny-toxicity"
 

@@ -5,17 +5,12 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Sequence
 from functools import partial
 from http import HTTPStatus
-from typing import (
-    Any,
-)
+from typing import Any
 
 import bs4
 import django.test
-from conftest import (
-    ItemNotCreatedException,
-    TitledUrlRepr,
-    restore_cleaned_data,
-)
+from conftest import (ItemNotCreatedException, TitledUrlRepr,
+                      restore_cleaned_data)
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models import Model, QuerySet
 from django.forms import BaseForm
