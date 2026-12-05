@@ -1,8 +1,7 @@
+from core.constants import MODERATION_ERROR
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-
-from core.constants import MODERATION_ERROR
 
 from .models import Category, Comment, Post
 from .moderation import is_toxic
@@ -13,10 +12,11 @@ User = get_user_model()
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        exclude = ['author']
+        exclude = ["author"]
         widgets = {
-            "pub_date": forms.DateTimeInput(format='%Y-%m-%d %H:%M',
-                                            attrs={"type": "datetime-local"}),
+            "pub_date": forms.DateTimeInput(
+                format="%Y-%m-%d %H:%M", attrs={"type": "datetime-local"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -39,10 +39,10 @@ class CommentForm(forms.ModelForm):
         model = Comment
         fields = ["text"]
         widgets = {
-            'text': forms.Textarea(
+            "text": forms.Textarea(
                 attrs={
-                    'rows': 4,
-                    'cols': 40,
+                    "rows": 4,
+                    "cols": 40,
                 }
             )
         }

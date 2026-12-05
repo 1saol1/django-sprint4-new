@@ -17,11 +17,10 @@ def get_published_posts(posts=Post.objects,
 
     if not is_author:
         posts = posts.filter(
-            is_published=True,
-            category__is_published=True,
+            is_published=True, category__is_published=True,
             pub_date__lte=timezone.now()
         )
-        
+
     return posts.order_by("-pub_date")
 
 

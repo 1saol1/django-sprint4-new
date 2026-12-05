@@ -91,21 +91,22 @@ class Post(PublishCreatedModel):
         verbose_name = "публикация"
         verbose_name_plural = "Публикации"
         ordering = ["-pub_date"]
-        default_related_name = 'posts'
+        default_related_name = "posts"
 
     def __str__(self):
         return self.title[:MAX_STR_LENGTH]
 
     def get_absolute_url(self):
-        return reverse('post_detail', kwargs={'post_id': self.id})
+        return reverse("post_detail", kwargs={"post_id": self.id})
 
     def image_tag(self):
         if self.image:
             return mark_safe(
-                '<img src="%s" width="50" height="50" />' % (self.image.url))
-        return 'Нет фото'
-    
-    image_tag.short_description = 'Image'
+                '<img src="%s" width="50" height="50" />' % (self.image.url)
+            )
+        return "Нет фото"
+
+    image_tag.short_description = "Image"
 
 
 class Comment(models.Model):
@@ -127,12 +128,10 @@ class Comment(models.Model):
     )
 
     class Meta:
-        verbose_name = 'Комментарий'
+        verbose_name = "Комментарий"
         ordering = ["created_at"]
         verbose_name_plural = "Комментарии"
 
     def __str__(self):
-        return (
-            f'Комментарий: {self.id}.'
-            f'Автор: {self.author}. Пост: {self.post}'
-        )
+        return (f"Комментарий: {self.id}."
+                f"Автор: {self.author}. Пост: {self.post}")

@@ -38,7 +38,8 @@ def post_detail(request, post_id):
 
     post = get_object_or_404(
         Post.objects.select_related("author", "category", "location")
-        .filter(filters), id=post_id
+        .filter(filters),
+        id=post_id,
     )
 
     comments = post.comments.select_related("author").all()
@@ -52,10 +53,7 @@ def post_detail(request, post_id):
 def category_posts(request, category_slug):
     template = "blog/category.html"
     category = get_object_or_404(
-        Category,
-        slug=category_slug,
-        is_published=True
-    )
+        Category, slug=category_slug, is_published=True)
     posts = get_published_posts(category.posts)
 
     page_obj = paginate(request, posts)
@@ -83,7 +81,7 @@ def profile(request, username):
 @login_required
 def edit_profile(request):
     form = ProfileEditForm(request.POST or None, instance=request.user)
-    
+
     if form.is_valid():
         form.save()
         return redirect("blog:profile", username=request.user.username)
@@ -107,7 +105,7 @@ def create_post(request):
 @login_required
 def delete_post(request, post_id):
     post = get_object_or_404(Post, id=post_id, author=request.user)
-    
+
     if request.method == "POST":
         post.delete()
 
@@ -115,7 +113,7 @@ def delete_post(request, post_id):
 
     form = PostForm(instance=post)
 
-    return render(request, "blog/create.html", {"post": post, 'form': form})
+    return render(request, "blog/create.html", {"post": post, "form": form})
 
 
 def edit_post(request, post_id):
@@ -125,10 +123,8 @@ def edit_post(request, post_id):
     if request.user != post.author:
         return redirect("blog:post_detail", post_id=post_id)
 
-    form = PostForm(
-        request.POST or None,
-        files=request.FILES or None,
-        instance=post)
+    form = PostForm(request.POST or None,
+                    files=request.FILES or None, instance=post)
 
     if form.is_valid():
         form.save()
@@ -169,11 +165,8 @@ def edit_comment(request, post_id, comment_id):
 
         return redirect("blog:post_detail", post_id=post_id)
 
-    return render(
-        request,
-        "blog/comment.html",
-        {"comment": comment, "form": form}
-    )
+    return render(request,
+                  "blog/comment.html", {"comment": comment, "form": form})
 
 
 @login_required
@@ -189,6 +182,4 @@ def delete_comment(request, post_id, comment_id):
 
         return redirect("blog:post_detail", post_id=post_id)
 
-    return render(request,
-                  "blog/comment.html",
-                  {"comment": comment})
+    return render(request, "blog/comment.html", {"comment": comment})
