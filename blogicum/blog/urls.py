@@ -10,17 +10,17 @@ post_urls = [
     path("<int:post_id>/", views.post_detail, name="post_detail"),
     path("<int:post_id>/edit/", views.edit_post, name="edit_post"),
     path(
-        "posts/<int:post_id>/edit_comment/<int:comment_id>/",
+        "<int:post_id>/edit_comment/<int:comment_id>/",
         views.edit_comment,
         name="edit_comment",
     ),
     path(
-        "posts/<int:post_id>/delete_comment/<int:comment_id>/",
+        "<int:post_id>/delete_comment/<int:comment_id>/",
         views.delete_comment,
         name="delete_comment",
     ),
     path(
-        "posts/<int:post_id>/comment/",
+        "<int:post_id>/comment/",
         views.add_comment,
         name="add_comment"
     ),

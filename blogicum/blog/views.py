@@ -153,6 +153,7 @@ def add_comment(request, post_id):
 @login_required
 def edit_comment(request, post_id, comment_id):
 
+    post = get_object_or_404(Post, id=post_id)
     comment = get_object_or_404(Comment, id=comment_id)
 
     if comment.author != request.user:
@@ -166,7 +167,8 @@ def edit_comment(request, post_id, comment_id):
         return redirect("blog:post_detail", post_id=post_id)
 
     return render(request,
-                  "blog/comment.html", {"comment": comment, "form": form})
+                  "blog/comment.html", {"comment": comment, "form": form,
+                                        "post": post})
 
 
 @login_required
