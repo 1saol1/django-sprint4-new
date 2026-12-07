@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib import admin
 from django.db import models
 from django.urls import reverse
 from django.utils.html import mark_safe
@@ -99,14 +100,13 @@ class Post(PublishCreatedModel):
     def get_absolute_url(self):
         return reverse("post_detail", kwargs={"post_id": self.id})
 
+    @admin.display(description="Image")
     def image_tag(self):
         if self.image:
             return mark_safe(
                 '<img src="%s" width="50" height="50" />' % (self.image.url)
             )
         return "Нет фото"
-
-    image_tag.short_description = "Image"
 
 
 class Comment(models.Model):
@@ -117,7 +117,7 @@ class Comment(models.Model):
         User,
         on_delete=models.CASCADE,
         verbose_name="Автор комментария",
-        related_name="user_comments",
+        related_name="users_comments",
     )
 
     post = models.ForeignKey(

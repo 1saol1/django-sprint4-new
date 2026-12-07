@@ -5,12 +5,9 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from blog.models import Category
-from blog.service import get_published_posts
-
-from .forms import CommentForm, PostForm, ProfileEditForm
-from .models import Comment, Post
-from .service import paginate
+from blog.forms import CommentForm, PostForm, ProfileEditForm
+from blog.models import Category, Comment, Post
+from blog.service import get_published_posts, paginate
 
 User = get_user_model()
 
@@ -51,7 +48,6 @@ def post_detail(request, post_id):
 
 
 def category_posts(request, category_slug):
-    template = "blog/category.html"
     category = get_object_or_404(
         Category, slug=category_slug, is_published=True)
     posts = get_published_posts(category.posts)
@@ -59,18 +55,14 @@ def category_posts(request, category_slug):
     page_obj = paginate(request, posts)
 
     context = {"category": category, "page_obj": page_obj}
-    return render(request, template, context)
+    return render(request, "blog/category.html", context)
 
 
 def profile(request, username):
     user = get_object_or_404(User, username=username)
 
-    if request.user == user:
-        is_author = True
-    else:
-        is_author = False
-
-    posts = get_published_posts(posts=user.posts, is_author=is_author)
+    posts = get_published_posts(posts=user.posts,
+                                is_author=request.user == user)
 
     page_obj = paginate(request, posts)
 
@@ -92,12 +84,11 @@ def edit_profile(request):
 @login_required
 def create_post(request):
     form = PostForm(request.POST or None, request.FILES or None)
-    if request.method == "POST":
-        if form.is_valid():
-            post = form.save(commit=False)
-            post.author = request.user
-            post.save()
-            return redirect("blog:profile", username=request.user.username)
+    if form.is_valid():
+        post = form.save(commit=False)
+        post.author = request.user
+        post.save()
+        return redirect("blog:profile", username=request.user.username)
 
     return render(request, "blog/create.html", {"form": form})
 
@@ -138,14 +129,13 @@ def add_comment(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     form = CommentForm(request.POST or None)
 
-    if request.method == "POST":
-        if form.is_valid():
-            comment = form.save(commit=False)
-            comment.author = request.user
-            comment.post = post
-            comment.save()
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.author = request.user
+        comment.post = post
+        comment.save()
 
-            return redirect("blog:post_detail", post_id=post.id)
+        return redirect("blog:post_detail", post_id=post.id)
 
     return render(request, "blog/comment.html", {"form": form})
 

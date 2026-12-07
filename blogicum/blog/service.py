@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from blog.models import Post
 
-from .constants import POSTS_BY_PAGE
+from blog.constants import POSTS_BY_PAGE
 
 
 def get_published_posts(posts=Post.objects,

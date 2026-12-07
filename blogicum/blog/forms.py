@@ -1,10 +1,11 @@
-from core.constants import MODERATION_ERROR
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
-from .models import Category, Comment, Post
-from .moderation import is_toxic
+from core.constants import MODERATION_ERROR
+
+from blog.models import Category, Comment, Post
+from blog.moderation import is_toxic
 
 User = get_user_model()
 
